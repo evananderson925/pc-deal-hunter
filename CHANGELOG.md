@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30: Slice 5, hardware-aware target prices
+- `targets.toml` holds the CPU/GPU target table (stdlib tomllib, no new dependency).
+- `hardware.py` detects CPU/GPU from titles; titles listing several options are flagged, never guessed.
+- Slickdeals alerts now use the matched combo's target; `--max-price` still overrides. Alerts show detected hardware.
+- 10 new tests (57 total). Verified live against the feed (0 PCs listed at the time) and with a dry run on the fixture.
+
 ## 2026-11-30: Slice 4, first real gaming PC source (Slickdeals)
 - `--source slickdeals` reads the Slickdeals Frontpage RSS feed (stdlib XML parser, no new dependency) and keeps deals matching `search_terms.txt`.
 - Prices parsed from `$` amounts in titles and marked unverified; availability always unknown; tracking params stripped from links.

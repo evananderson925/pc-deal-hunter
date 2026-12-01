@@ -2,7 +2,7 @@
 
 A personal tool that will watch gaming PC listings and deal feeds, score them against a benchmark machine, and send phone alerts. It never buys anything.
 
-**Status:** Slices 1–4 done. It watches the Slickdeals frontpage feed for gaming PCs matching `search_terms.txt`, sends Discord alerts under a price threshold, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
+**Status:** Slices 1–5 done. It watches the Slickdeals frontpage feed for gaming PCs matching `search_terms.txt`, detects each deal's CPU/GPU, alerts when the price beats that combo's target in `targets.toml`, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
 
 ## Setup (macOS)
 
@@ -31,11 +31,12 @@ pytest                                   # offline tests (no network, Discord mo
 ## Watching real gaming PC deals
 
 ```bash
-python -m pc_deal_hunter --source slickdeals --max-price 2099 --every 10 --quiet
+python -m pc_deal_hunter --source slickdeals --every 10 --quiet   # uses targets.toml per CPU/GPU
+python -m pc_deal_hunter --source slickdeals --max-price 2099      # one flat threshold instead
 python -m pc_deal_hunter --source slickdeals --all     # see everything in the feed, unfiltered
 ```
 
-Edit `search_terms.txt` to change which PCs count (one term per line; every word must appear in the title).
+Edit `search_terms.txt` to change which PCs count (one term per line; every word must appear in the title). Edit `targets.toml` to change the target price for each CPU + GPU combo. Deals whose combo isn't in the table, or whose title lists several CPUs/GPUs, are logged and never alerted on (hardware is never guessed).
 
 Limits (be aware): the feed only holds the ~25 newest Slickdeals *frontpage* deals, so it catches big, popular PC deals, not every listing. Prices come from deal titles and are marked **unverified** (could be expired or need a coupon). Stock is always `unknown` from this source. Checks are capped at one per 5 minutes.
 
@@ -59,6 +60,7 @@ pc_deal_hunter/
   sources/books_toscrape.py  practice adapter: HTML -> list[Product]
   sources/slickdeals.py   Slickdeals frontpage RSS -> list[Product] (unverified prices)
   search_terms.py         title keyword matching (reads search_terms.txt)
+  hardware.py             CPU/GPU detection + target price lookup (reads targets.toml)
   __main__.py             CLI: prints a table
 tests/fixtures/           saved HTML used by tests
 ```

@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from pc_deal_hunter.config import load_env
+from pc_deal_hunter.hardware import DEFAULT_TARGETS_PATH, detect, load_targets, target_for
 from pc_deal_hunter.http import FetchError
 from pc_deal_hunter.models import Product
 from pc_deal_hunter.notify import NotifyError, format_alert, get_webhook_url, send_discord
@@ -51,7 +52,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--url", help="override the source's default URL")
     p.add_argument("--terms", type=Path, default=DEFAULT_TERMS_PATH, help="search terms file (default search_terms.txt)")
     p.add_argument("--all", action="store_true", help="don't filter by search terms (see everything in the feed)")
-    p.add_argument("--max-price", type=_decimal, help="alert on products at or below this price")
+    p.add_argument("--max-price", type=_decimal, help="alert at or below this price (overrides targets.toml)")
+    p.add_argument("--targets", type=Path, default=DEFAULT_TARGETS_PATH, help="per CPU/GPU target prices (slickdeals)")
     p.add_argument("--dry-run", action="store_true", help="print alerts instead of sending (state is not saved)")
     p.add_argument("--limit", type=int, default=5, help="max alerts per check (default 5); the rest wait for the next check")
     p.add_argument("--every", type=float, metavar="MINUTES", help="repeat the check every N minutes (Ctrl+C to stop)")
@@ -82,23 +84,36 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
     if total == 0:
         log("No items found: the page layout may have changed.", err=True)
         return 0
-    if args.max_price is None:
-        return 0
+    use_targets = args.max_price is None and SOURCES[args.source][3]
+    if args.max_price is None and not use_targets:
+        return 0  # nothing to alert on
+    targets = load_targets(args.targets) if use_targets else {}
 
     state = AlertState(args.state)
-    to_send: list[tuple[Product, str]] = []
+    to_send: list[tuple[Product, str, Decimal, str | None]] = []
     for p in products:
-        reason = decide_alert(p, state.get(p.url), args.max_price)
+        hardware = None
+        threshold = args.max_price
+        if SOURCES[args.source][3]:
+            hw = detect(p.name)
+            hardware = hw.label()
+            if use_targets:
+                threshold = target_for(hw, targets)
+                if threshold is None:
+                    if hw.cpu or hw.gpu or hw.conflict:  # looks like a PC: say why it was skipped
+                        log(f"No target for {hardware}: {p.name[:70]}")
+                    continue  # flagged, never guessed
+        reason = decide_alert(p, state.get(p.url), threshold)
         if reason is None:
-            state.record(p, args.max_price)  # remember non-alerts too (e.g. went back over threshold)
+            state.record(p, threshold)
         elif len(to_send) < args.limit:
-            to_send.append((p, reason))
+            to_send.append((p, reason, threshold, hardware))
         # else: over the limit; leave state alone so it alerts next check
 
-    log(f"{len(to_send)} new alert(s) at or below {args.max_price}")
+    log(f"{len(to_send)} new alert(s)" + (f" at or below {args.max_price}" if args.max_price else " (per-hardware targets)"))
     if args.dry_run:
-        for p, reason in to_send:
-            print("\n--- dry run: would send ---\n" + format_alert(p, args.max_price, reason))
+        for p, reason, threshold, hardware in to_send:
+            print("\n--- dry run: would send ---\n" + format_alert(p, threshold, reason, hardware))
         return 0
 
     code = 0
@@ -106,9 +121,9 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
         load_env()
         try:
             url = get_webhook_url()
-            for p, reason in to_send:
-                send(format_alert(p, args.max_price, reason), url)
-                state.record(p, args.max_price)  # only after a successful send
+            for p, reason, threshold, hardware in to_send:
+                send(format_alert(p, threshold, reason, hardware), url)
+                state.record(p, threshold)  # only after a successful send
         except NotifyError as exc:
             log(f"ERROR: {exc} (unsent alerts will retry next check)", err=True)
             code = 2

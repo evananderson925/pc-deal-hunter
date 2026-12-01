@@ -1,0 +1,39 @@
+# Target prices for complete, new prebuilt PCs (>=32GB RAM, >=1TB SSD).
+# A deal alerts when its title price is at or below the target for its CPU + GPU.
+# Edit freely. cpu/gpu are matched the same way as search_terms.txt (case/spacing ignored).
+# Combos not listed here are never alerted on (they're logged as "no target").
+
+[[target]]
+cpu = "9800X3D"
+gpu = "RX 9070 GRE"
+max_price = 1600
+
+[[target]]
+cpu = "9800X3D"
+gpu = "RTX 5070"
+max_price = 1750
+
+[[target]]
+cpu = "7800X3D"
+gpu = "RX 9070 XT"
+max_price = 1800
+
+[[target]]
+cpu = "9800X3D"
+gpu = "RX 9070"
+max_price = 1850
+
+[[target]]
+cpu = "9800X3D"
+gpu = "RX 9070 XT"
+max_price = 2099
+
+[[target]]
+cpu = "9800X3D"
+gpu = "RTX 5070 Ti"
+max_price = 2200
+
+[[target]]
+cpu = "9800X3D"
+gpu = "RTX 5080"
+max_price = 2450

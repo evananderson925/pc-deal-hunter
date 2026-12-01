@@ -37,3 +37,4 @@ iBUYPOWER Y40 (Walmart, Y40BA7R97XT03), $2,099: Ryzen 7 9800X3D, RX 9070 XT 16GB
 - 2026-11-30: Prices as `Decimal` (no float rounding); missing price = `None`.
 - 2026-11-30: Availability enum with explicit `UNKNOWN`; request failures raise `FetchError`.
 - 2026-11-30: First real source is Slickdeals' frontpage RSS (allowed). Reddit is blocked by robots.txt for all bots; Slickdeals search-RSS is disallowed. Feed prices are flagged unverified (`Product.price_verified=False`).
+- 2026-11-30: Target table lives in `targets.toml` (source of truth for alert thresholds). Unknown or ambiguous hardware is skipped and logged.

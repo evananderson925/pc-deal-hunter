@@ -30,12 +30,13 @@ def meets_threshold(product: Product, max_price: Decimal) -> bool:
     return product.price is not None and product.price <= max_price
 
 
-def format_alert(product: Product, max_price: Decimal, reason: str | None = None) -> str:
+def format_alert(product: Product, max_price: Decimal, reason: str | None = None, hardware: str | None = None) -> str:
     sym = _SYMBOLS.get(product.currency or "", "")
     savings = max_price - product.price
     return "\n".join([
         "**PRICE ALERT**" + (f" — {reason}" if reason else ""),
         f"**{product.name}**",
+        *([f"Hardware (from title): {hardware}"] if hardware else []),
         f"Price: {sym}{product.price:.2f} (threshold {sym}{max_price:.2f}, {sym}{savings:.2f} under)"
         + ("" if product.price_verified else " — unverified, from a deal post; check the retailer"),
         f"Availability: {_AVAILABILITY_TEXT[product.availability.value]}",
