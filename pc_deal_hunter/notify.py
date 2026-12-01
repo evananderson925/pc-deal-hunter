@@ -36,7 +36,8 @@ def format_alert(product: Product, max_price: Decimal, reason: str | None = None
     return "\n".join([
         "**PRICE ALERT**" + (f" — {reason}" if reason else ""),
         f"**{product.name}**",
-        f"Price: {sym}{product.price:.2f} (threshold {sym}{max_price:.2f}, {sym}{savings:.2f} under)",
+        f"Price: {sym}{product.price:.2f} (threshold {sym}{max_price:.2f}, {sym}{savings:.2f} under)"
+        + ("" if product.price_verified else " — unverified, from a deal post; check the retailer"),
         f"Availability: {_AVAILABILITY_TEXT[product.availability.value]}",
         f"Source: {product.source}",
         f"Link: {product.url}",

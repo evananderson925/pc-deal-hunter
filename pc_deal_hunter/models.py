@@ -23,3 +23,5 @@ class Product:
     url: str
     source: str
     observed_at: datetime  # UTC time the page was parsed
+    # False when the price comes from a deal post/feed rather than the retailer's own page.
+    price_verified: bool = True

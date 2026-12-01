@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-made sample in the shape of the Slickdeals Frontpage RSS feed. Not real deals. -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+  <title>Slickdeals Frontpage RSS Feed</title>
+  <item>
+    <title>iBUYPOWER Y40 Gaming Desktop: Ryzen 7 9800X3D, Radeon RX 9070XT 16GB, 32GB DDR5, 1TB SSD $1,799.99 + Free Shipping</title>
+    <link>https://slickdeals.net/f/1000001-ibuypower-y40-gaming-desktop?utm_source=rss&amp;utm_content=fp&amp;utm_medium=RSS2</link>
+    <pubDate>Tue, 01 Dec 2026 06:00:28 +0000</pubDate>
+    <guid>thread-1000001</guid>
+  </item>
+  <item>
+    <title>MSI Crosshair Gaming Laptop: Ryzen 7 8840HX, 16" QHD 240Hz, RTX 5070, 16GB DDR5, 1TB SSD $1499 + Free S&amp;H</title>
+    <link>https://slickdeals.net/f/1000002-msi-crosshair?utm_source=rss</link>
+    <guid>thread-1000002</guid>
+  </item>
+  <item>
+    <title>CyberPowerPC Gamer Supreme: 7800X3D, RX 9070 XT, 32GB, 2TB $1,849</title>
+    <link>https://slickdeals.net/f/1000003-cyberpowerpc?utm_source=rss</link>
+    <guid>thread-1000003</guid>
+  </item>
+  <item>
+    <title>Skytech Prebuilt: 9800X3D, RTX 5070 Ti, 32GB DDR5 (price in post)</title>
+    <link>https://slickdeals.net/f/1000004-skytech?utm_source=rss</link>
+    <guid>thread-1000004</guid>
+  </item>
+  <item>
+    <title>40-Oz Technivorm Moccamaster Coffee Maker $210.80 + Free S&amp;H</title>
+    <link>https://slickdeals.net/f/1000005-moccamaster?utm_source=rss</link>
+    <guid>thread-1000005</guid>
+  </item>
+  <item>
+    <title></title>
+    <link>https://slickdeals.net/f/1000006-empty</link>
+  </item>
+</channel>
+</rss>

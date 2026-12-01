@@ -4,15 +4,20 @@
 - **Slice 1, first working scraper** (2026-11-30). See CHANGELOG.
 - **Slice 2, first deal notification** (2026-11-30). See CHANGELOG.
 - **Slice 3, automated monitoring + no duplicate alerts** (2026-11-30). See CHANGELOG.
+- **Slice 4, first real source: Slickdeals frontpage feed** (2026-11-30). See CHANGELOG.
 
-## Next: Slice 4, first real gaming PC source (pulled forward)
-*Story:* As a shopper, I want real gaming PC deal posts checked automatically, so the alerts are about PCs, not practice books.
+## Next: Slice 5, hardware-aware target prices
+*Story:* As a shopper, I want each deal compared to the target price for its CPU/GPU combo, so a 9070 GRE PC at $1,900 doesn't alert just because it's under $2,099.
 *Acceptance:*
-- Adapter for r/buildapcsales (public RSS/JSON) returning `Product`s parsed from titles like "[Prebuilt] ... 9800X3D / 9070 XT ... $1,799".
-- Filter by configurable search terms (9800X3D, 9070 XT, ...) and a USD max price.
-- Prices from posts marked as unverified (a post is not a confirmed retailer price).
-- Fixture tests from a saved feed; respect feed rate limits (>=5 min interval) and a descriptive User-Agent.
-- First step: confirm Reddit's current RSS/API terms. Fallback: Slickdeals RSS.
+- Target table from PROJECT_CONTEXT.md in a config file (e.g. `targets.toml`), editable.
+- Extract CPU and GPU from deal titles (reuse search_terms normalization).
+- Alert when price <= the matched combo's target; `--max-price` stays as an override.
+- Alert text shows detected CPU/GPU, target, and savings; unknown hardware is flagged, not guessed.
+- Fixture tests for extraction and target matching.
+
+## Candidates after that
+- Known-product monitoring through the Best Buy Products API (Slate SKU 6631782). Needs a free developer key from Evan; access terms not yet checked.
+- Reddit r/buildapcsales through the official OAuth API (Evan would register a free personal app; check terms first).
 
 ## Then
 5. Multiple known products (configurable URLs).

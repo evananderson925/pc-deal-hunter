@@ -1,0 +1,13 @@
+# One search term per line. A deal matches if its title contains every word of any line.
+# Case and spacing don't matter ("9070XT" = "9070 XT"). Lines starting with # are ignored.
+9800X3D 9070 XT
+9800X3D 5070 Ti
+9800X3D 5080
+9800X3D 9070 GRE
+9800X3D 9070
+9800X3D 5070
+7800X3D 9070 XT
+9850X3D
+Y40BA7R97XT03
+SBA7R97XT02
+SLC8900WST

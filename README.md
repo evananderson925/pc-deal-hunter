@@ -2,7 +2,7 @@
 
 A personal tool that will watch gaming PC listings and deal feeds, score them against a benchmark machine, and send phone alerts. It never buys anything.
 
-**Status:** Slices 1–3 done. It scrapes a practice site (books.toscrape.com), sends Discord alerts for items under a price threshold, and can run on a schedule without repeating alerts. No real retailer is monitored yet.
+**Status:** Slices 1–4 done. It watches the Slickdeals frontpage feed for gaming PCs matching `search_terms.txt`, sends Discord alerts under a price threshold, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
 
 ## Setup (macOS)
 
@@ -28,6 +28,19 @@ python -m pc_deal_hunter --max-price 15 --every 10 --quiet   # check every 10 mi
 pytest                                   # offline tests (no network, Discord mocked)
 ```
 
+## Watching real gaming PC deals
+
+```bash
+python -m pc_deal_hunter --source slickdeals --max-price 2099 --every 10 --quiet
+python -m pc_deal_hunter --source slickdeals --all     # see everything in the feed, unfiltered
+```
+
+Edit `search_terms.txt` to change which PCs count (one term per line; every word must appear in the title).
+
+Limits (be aware): the feed only holds the ~25 newest Slickdeals *frontpage* deals, so it catches big, popular PC deals, not every listing. Prices come from deal titles and are marked **unverified** (could be expired or need a coupon). Stock is always `unknown` from this source. Checks are capped at one per 5 minutes.
+
+Why not Reddit r/buildapcsales: Reddit's robots.txt disallows all automated access (checked 2026-11-30). Its official API would need you to register an app (free for personal use, terms to be checked).
+
 ## Duplicate alerts
 
 `.state/alerts.json` (gitignored) remembers the last price/availability per product. An alert is sent only for: a new deal, a price drop, back in stock, or dropping back under the threshold. A failed request changes nothing. A failed Discord send retries next check. Delete the file to reset. `--dry-run` never writes it.
@@ -44,6 +57,8 @@ pc_deal_hunter/
   notify.py               threshold check, alert text, Discord webhook POST
   state.py                alert memory + duplicate-alert rules
   sources/books_toscrape.py  practice adapter: HTML -> list[Product]
+  sources/slickdeals.py   Slickdeals frontpage RSS -> list[Product] (unverified prices)
+  search_terms.py         title keyword matching (reads search_terms.txt)
   __main__.py             CLI: prints a table
 tests/fixtures/           saved HTML used by tests
 ```

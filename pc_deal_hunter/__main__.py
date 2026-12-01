@@ -1,4 +1,4 @@
-"""Run with:  python -m pc_deal_hunter [--url URL] [--max-price N] [--dry-run] [--limit N] [--every MIN]"""
+"""Run with:  python -m pc_deal_hunter [--source books|slickdeals] [--max-price N] [--dry-run] [--every MIN] ..."""
 from __future__ import annotations
 
 import argparse
@@ -12,11 +12,16 @@ from pc_deal_hunter.config import load_env
 from pc_deal_hunter.http import FetchError
 from pc_deal_hunter.models import Product
 from pc_deal_hunter.notify import NotifyError, format_alert, get_webhook_url, send_discord
-from pc_deal_hunter.sources import books_toscrape
+from pc_deal_hunter.search_terms import DEFAULT_TERMS_PATH, filter_products, load_terms
+from pc_deal_hunter.sources import books_toscrape, slickdeals
 from pc_deal_hunter.state import DEFAULT_STATE_PATH, AlertState, decide_alert
 
 _SYMBOLS = {"GBP": "£", "USD": "$", "EUR": "€"}
-MIN_INTERVAL_MINUTES = 1  # be polite to sources
+# name -> (module, default URL, minimum check interval in minutes, filter by search terms?)
+SOURCES = {
+    "books": (books_toscrape, books_toscrape.BASE_URL, 1, False),
+    "slickdeals": (slickdeals, slickdeals.FEED_URL, slickdeals.MIN_INTERVAL_MINUTES, True),
+}
 
 
 def log(msg: str, err: bool = False) -> None:
@@ -42,29 +47,40 @@ def _decimal(value: str) -> Decimal:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="pc_deal_hunter")
-    p.add_argument("--url", default=books_toscrape.BASE_URL, help="listing page to scrape")
+    p.add_argument("--source", choices=SOURCES, default="books", help="where to look (default: books practice site)")
+    p.add_argument("--url", help="override the source's default URL")
+    p.add_argument("--terms", type=Path, default=DEFAULT_TERMS_PATH, help="search terms file (default search_terms.txt)")
+    p.add_argument("--all", action="store_true", help="don't filter by search terms (see everything in the feed)")
     p.add_argument("--max-price", type=_decimal, help="alert on products at or below this price")
     p.add_argument("--dry-run", action="store_true", help="print alerts instead of sending (state is not saved)")
     p.add_argument("--limit", type=int, default=5, help="max alerts per check (default 5); the rest wait for the next check")
     p.add_argument("--every", type=float, metavar="MINUTES", help="repeat the check every N minutes (Ctrl+C to stop)")
     p.add_argument("--state", type=Path, default=DEFAULT_STATE_PATH, help="alert-state file (default .state/alerts.json)")
     p.add_argument("--quiet", action="store_true", help="don't print the product table")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    module, default_url, _, _ = SOURCES[args.source]
+    args.url = args.url or default_url
+    args.scrape = module.scrape
+    return args
 
 
-def run_once(args: argparse.Namespace, scrape=books_toscrape.scrape, send=send_discord) -> int:
+def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
     """One check. Returns 0 ok, 1 fetch failed, 2 notify failed."""
+    scrape = scrape or args.scrape
     try:
         products = scrape(args.url)
     except FetchError as exc:
         # Monitoring error, NOT a stock change: state is left untouched.
         log(f"ERROR: {exc} (availability unknown; state unchanged)", err=True)
         return 1
-    if not args.quiet:
+    total = len(products)
+    if SOURCES[args.source][3] and not args.all:
+        products = filter_products(products, load_terms(args.terms))
+    if not args.quiet and products:
         print(format_table(products))
-    log(f"Checked {args.url}: {len(products)} products")
-    if not products:
-        log("No products found: the page layout may have changed.", err=True)
+    log(f"Checked {args.url}: {total} items, {len(products)} match")
+    if total == 0:
+        log("No items found: the page layout may have changed.", err=True)
         return 0
     if args.max_price is None:
         return 0
@@ -106,7 +122,7 @@ def main(argv: list[str]) -> int:
     args = parse_args(argv)
     if args.every is None:
         return run_once(args)
-    minutes = max(args.every, MIN_INTERVAL_MINUTES)
+    minutes = max(args.every, SOURCES[args.source][2])
     log(f"Monitoring every {minutes:g} min. Press Ctrl+C to stop.")
     try:
         while True:

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30: Slice 4, first real gaming PC source (Slickdeals)
+- `--source slickdeals` reads the Slickdeals Frontpage RSS feed (stdlib XML parser, no new dependency) and keeps deals matching `search_terms.txt`.
+- Prices parsed from `$` amounts in titles and marked unverified; availability always unknown; tracking params stripped from links.
+- Per-source minimum interval (Slickdeals: 5 min). `--all` shows the unfiltered feed.
+- Reddit skipped: robots.txt disallows all bots. Slickdeals search-RSS skipped: disallowed by robots.txt.
+- 13 new tests (47 total). Verified live: feed fetched and parsed (25 items, 0 matching PCs at the time).
+
 ## 2026-11-30: Slice 3, automated monitoring + no duplicate alerts
 - `--every MINUTES` repeats the check (min 1 minute); errors are logged and monitoring continues.
 - `.state/alerts.json` remembers alerts; re-alerts only on new deal, price drop, back in stock, or re-crossing the threshold.
