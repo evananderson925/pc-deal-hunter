@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30: Slice 6, cloud runs on GitHub Actions
+- `check-deals.yml`: Slickdeals check every 10 min (plus manual "Run workflow"), webhook from repo secret, alert state persisted in the Actions cache, one run at a time.
+- Feed outages don't fail the job; Discord failures do.
+- `tests.yml`: pytest on every push.
+- Repo: https://github.com/evananderson925/pc-deal-hunter (public).
+
 ## 2026-11-30: Slice 5, hardware-aware target prices
 - `targets.toml` holds the CPU/GPU target table (stdlib tomllib, no new dependency).
 - `hardware.py` detects CPU/GPU from titles; titles listing several options are flagged, never guessed.

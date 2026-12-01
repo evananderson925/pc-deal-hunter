@@ -2,7 +2,7 @@
 
 A personal tool that will watch gaming PC listings and deal feeds, score them against a benchmark machine, and send phone alerts. It never buys anything.
 
-**Status:** Slices 1–5 done. It watches the Slickdeals frontpage feed for gaming PCs matching `search_terms.txt`, detects each deal's CPU/GPU, alerts when the price beats that combo's target in `targets.toml`, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
+**Status:** Slices 1–6 done; runs every 10 minutes on GitHub Actions. It watches the Slickdeals frontpage feed for gaming PCs matching `search_terms.txt`, detects each deal's CPU/GPU, alerts when the price beats that combo's target in `targets.toml`, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
 
 ## Setup (macOS)
 
@@ -41,6 +41,17 @@ Edit `search_terms.txt` to change which PCs count (one term per line; every word
 Limits (be aware): the feed only holds the ~25 newest Slickdeals *frontpage* deals, so it catches big, popular PC deals, not every listing. Prices come from deal titles and are marked **unverified** (could be expired or need a coupon). Stock is always `unknown` from this source. Checks are capped at one per 5 minutes.
 
 Why not Reddit r/buildapcsales: Reddit's robots.txt disallows all automated access (checked 2026-11-30). Its official API would need you to register an app (free for personal use, terms to be checked).
+
+## Running in the cloud (GitHub Actions)
+
+`.github/workflows/check-deals.yml` runs the Slickdeals check every 10 minutes on GitHub's servers, free (public repo), even when the Mac is off.
+
+- The webhook comes from the repo secret `DISCORD_WEBHOOK_URL` (Settings → Secrets and variables → Actions). It is never in the code or logs.
+- Alert memory is kept between runs in the Actions cache, so deals aren't re-alerted.
+- Run a check now: repo → Actions → Check deals → Run workflow. Pause: same page → ⋯ → Disable workflow.
+- GitHub's timer is best-effort: runs may come late or be skipped at busy times.
+- GitHub turns off scheduled workflows after 60 days with no commits in a public repo; it emails first. Push any commit or re-enable it on the Actions page.
+- `tests.yml` runs pytest on every push.
 
 ## Duplicate alerts
 

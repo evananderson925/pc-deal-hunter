@@ -1,0 +1,48 @@
+name: Check deals
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"  # every 10 min (GitHub may run it late)
+  workflow_dispatch: {}      # "Run workflow" button for manual checks
+
+concurrency:
+  group: check-deals  # never two checks at once (they share alert state)
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      # Alert memory (.state/alerts.json) carries over between runs via the Actions cache,
+      # so the same deal isn't alerted every 10 minutes.
+      - name: Restore alert state
+        uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: alert-state-${{ github.run_id }}
+          restore-keys: alert-state-
+
+      - name: Check Slickdeals
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        # Exit 1 = feed unreachable (logged, not a stock change): don't fail the job for that.
+        # Exit 2 = Discord send failed: fail the job so it shows up red.
+        run: python -m pc_deal_hunter --source slickdeals --quiet || [ $? -eq 1 ]
+
+      - name: Save alert state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .state
+          key: alert-state-${{ github.run_id }}
