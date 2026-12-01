@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30: Slice 3, automated monitoring + no duplicate alerts
+- `--every MINUTES` repeats the check (min 1 minute); errors are logged and monitoring continues.
+- `.state/alerts.json` remembers alerts; re-alerts only on new deal, price drop, back in stock, or re-crossing the threshold.
+- Failed requests leave state untouched; failed sends retry next check; `--limit` overflow waits for the next check; dry runs don't save state.
+- Removed unused scraper.js. 13 new tests (34 total). Verified live: second identical run sent 0 alerts; loop ran 2 checks 1 minute apart.
+
 ## 2026-11-30: Slice 2, first deal notification
 - `--max-price N` alerts on products at or below N; `--dry-run` prints instead; `--limit` caps alerts per run (default 5).
 - `notify.py` posts to a Discord webhook from `DISCORD_WEBHOOK_URL` (.env, no new dependency). Error messages never include the URL.
