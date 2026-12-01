@@ -54,10 +54,14 @@ def test_feed_check_alerts_only_deals_under_their_own_target(monkeypatch, tmp_pa
     sent = []
     args = parse_args(["--source", "slickdeals", "--state", str(tmp_path / "s.json"), "--quiet"])
     items = parse_feed(FIXTURE.read_text(encoding="utf-8"))
-    assert run_once(args, scrape=lambda u: items, send=lambda c, u: sent.append(c)) == 0
+    assert run_once(args, scrape=lambda u: items, send=lambda c, u, mention="": sent.append((mention, c))) == 0
     # Fixture: 9800X3D/9070XT at $1,799.99 (target 2099) -> alert;
     # 7800X3D/9070XT at $1,849 (target 1800) -> no alert; 9800X3D/5070Ti with no price -> no alert.
     assert len(sent) == 1
-    assert "iBUYPOWER" in sent[0]
-    assert "Ryzen 7 9800X3D + RX 9070 XT" in sent[0]
-    assert "$299.01 under" in sent[0] and "unverified" in sent[0]
+    mention, msg = sent[0]
+    assert "iBUYPOWER" in msg and "Ryzen 7 9800X3D + RX 9070 XT" in msg
+    assert "$299.01 under" in msg and "unverified" in msg
+    # $1,799.99 is just over the $1,799 "Phenomenal" cutoff -> Excellent, still POUNCE with a ping.
+    assert "PC DEAL ALERT — POUNCE** (Excellent)" in msg
+    assert "Data confidence: Medium (price from a deal post, stock unknown)" in msg
+    assert mention == "@here"

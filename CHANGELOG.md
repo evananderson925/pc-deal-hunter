@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30: Slice 7, deal scoring + test alert
+- `scoring.py`: POUNCE / WATCH / PASS from the PROJECT_CONTEXT price bands, scaled per target; separate data confidence (High / Medium / Low with reasons).
+- PC alerts show label, band, % under target, and confidence. POUNCE alerts ping `@here` (configurable `POUNCE_MENTION`); deal titles can never trigger pings.
+- `--test-alert` and a "test alert" option on the GitHub "Run workflow" button.
+- Decision: the spec's weighted 0–100 score is deferred until we have reliable benchmark data; bands are used instead.
+- 13 new tests (70 total).
+
 ## 2026-11-30: Slice 6, cloud runs on GitHub Actions
 - `check-deals.yml`: Slickdeals check every 10 min (plus manual "Run workflow"), webhook from repo secret, alert state persisted in the Actions cache, one run at a time.
 - Feed outages don't fail the job; Discord failures do.

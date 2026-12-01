@@ -12,7 +12,8 @@ from pc_deal_hunter.config import load_env
 from pc_deal_hunter.hardware import DEFAULT_TARGETS_PATH, detect, load_targets, target_for
 from pc_deal_hunter.http import FetchError
 from pc_deal_hunter.models import Product
-from pc_deal_hunter.notify import NotifyError, format_alert, get_webhook_url, send_discord
+from pc_deal_hunter.notify import NotifyError, format_alert, format_test_alert, get_webhook_url, pounce_mention, send_discord
+from pc_deal_hunter.scoring import classify, confidence
 from pc_deal_hunter.search_terms import DEFAULT_TERMS_PATH, filter_products, load_terms
 from pc_deal_hunter.sources import books_toscrape, slickdeals
 from pc_deal_hunter.state import DEFAULT_STATE_PATH, AlertState, decide_alert
@@ -59,6 +60,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--every", type=float, metavar="MINUTES", help="repeat the check every N minutes (Ctrl+C to stop)")
     p.add_argument("--state", type=Path, default=DEFAULT_STATE_PATH, help="alert-state file (default .state/alerts.json)")
     p.add_argument("--quiet", action="store_true", help="don't print the product table")
+    p.add_argument("--test-alert", action="store_true", help="send one test message to Discord and exit")
     args = p.parse_args(argv)
     module, default_url, _, _ = SOURCES[args.source]
     args.url = args.url or default_url
@@ -90,30 +92,32 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
     targets = load_targets(args.targets) if use_targets else {}
 
     state = AlertState(args.state)
-    to_send: list[tuple[Product, str, Decimal, str | None]] = []
+    to_send: list[tuple[Product, str, Decimal, dict]] = []
     for p in products:
-        hardware = None
+        extra: dict = {}
         threshold = args.max_price
         if SOURCES[args.source][3]:
             hw = detect(p.name)
-            hardware = hw.label()
+            extra = {"hardware": hw.label(), "confidence": confidence(p, hw)}
             if use_targets:
                 threshold = target_for(hw, targets)
                 if threshold is None:
                     if hw.cpu or hw.gpu or hw.conflict:  # looks like a PC: say why it was skipped
-                        log(f"No target for {hardware}: {p.name[:70]}")
+                        log(f"No target for {extra['hardware']}: {p.name[:70]}")
                     continue  # flagged, never guessed
         reason = decide_alert(p, state.get(p.url), threshold)
         if reason is None:
             state.record(p, threshold)
         elif len(to_send) < args.limit:
-            to_send.append((p, reason, threshold, hardware))
+            if extra:
+                extra["score"] = classify(p.price, threshold)
+            to_send.append((p, reason, threshold, extra))
         # else: over the limit; leave state alone so it alerts next check
 
     log(f"{len(to_send)} new alert(s)" + (f" at or below {args.max_price}" if args.max_price else " (per-hardware targets)"))
     if args.dry_run:
-        for p, reason, threshold, hardware in to_send:
-            print("\n--- dry run: would send ---\n" + format_alert(p, threshold, reason, hardware))
+        for p, reason, threshold, extra in to_send:
+            print("\n--- dry run: would send ---\n" + format_alert(p, threshold, reason, **extra))
         return 0
 
     code = 0
@@ -121,8 +125,9 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
         load_env()
         try:
             url = get_webhook_url()
-            for p, reason, threshold, hardware in to_send:
-                send(format_alert(p, threshold, reason, hardware), url)
+            for p, reason, threshold, extra in to_send:
+                is_pounce = "score" in extra and extra["score"].label == "POUNCE"
+                send(format_alert(p, threshold, reason, **extra), url, mention=pounce_mention() if is_pounce else "")
                 state.record(p, threshold)  # only after a successful send
         except NotifyError as exc:
             log(f"ERROR: {exc} (unsent alerts will retry next check)", err=True)
@@ -133,8 +138,21 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
     return code
 
 
+def send_test_alert(send=send_discord) -> int:
+    load_env()
+    try:
+        send(format_test_alert(), get_webhook_url())
+    except NotifyError as exc:
+        log(f"ERROR: {exc}", err=True)
+        return 2
+    log("Test alert sent to Discord.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
+    if args.test_alert:
+        return send_test_alert()
     if args.every is None:
         return run_once(args)
     minutes = max(args.every, SOURCES[args.source][2])

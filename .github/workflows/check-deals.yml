@@ -3,7 +3,12 @@ name: Check deals
 on:
   schedule:
     - cron: "*/10 * * * *"  # every 10 min (GitHub may run it late)
-  workflow_dispatch: {}      # "Run workflow" button for manual checks
+  workflow_dispatch:         # "Run workflow" button for manual checks
+    inputs:
+      test_alert:
+        description: "Only send a test message to Discord (no deal check)"
+        type: boolean
+        default: false
 
 concurrency:
   group: check-deals  # never two checks at once (they share alert state)
@@ -33,9 +38,18 @@ jobs:
           key: alert-state-${{ github.run_id }}
           restore-keys: alert-state-
 
-      - name: Check Slickdeals
+      - name: Send test alert
+        if: inputs.test_alert
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python -m pc_deal_hunter --test-alert
+
+      - name: Check Slickdeals
+        if: ${{ !inputs.test_alert }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          # Text added to POUNCE alerts. Override with a repo variable POUNCE_MENTION (set it to "none" to turn off).
+          POUNCE_MENTION: ${{ vars.POUNCE_MENTION || '@here' }}
         # Exit 1 = feed unreachable (logged, not a stock change): don't fail the job for that.
         # Exit 2 = Discord send failed: fail the job so it shows up red.
         run: python -m pc_deal_hunter --source slickdeals --quiet || [ $? -eq 1 ]

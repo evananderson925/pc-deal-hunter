@@ -59,7 +59,7 @@ class Sender:
     def __init__(self, fail=False):
         self.sent, self.fail = [], fail
 
-    def __call__(self, content, url):
+    def __call__(self, content, url, mention=""):
         from pc_deal_hunter.notify import NotifyError
         if self.fail:
             raise NotifyError("boom")

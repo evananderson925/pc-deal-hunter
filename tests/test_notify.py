@@ -42,7 +42,7 @@ def test_threshold_inclusive_and_ignores_missing_price():
 
 def test_format_alert_contents():
     msg = notify.format_alert(make("1799.99"), Decimal("2099"))
-    assert "$1799.99" in msg and "$299.01 under" in msg
+    assert "$1,799.99" in msg and "$299.01 under" in msg
     assert "Listed as in stock" in msg and "https://example.com/p" in msg
 
 
@@ -50,7 +50,19 @@ def test_send_posts_json_with_timeout():
     s = FakeSession()
     notify.send_discord("hello", FAKE_URL, session=s)
     url, body, timeout = s.calls[0]
-    assert body == {"content": "hello"} and timeout > 0
+    assert body["content"] == "hello" and timeout > 0
+    assert body["allowed_mentions"] == {"parse": []}  # titles can't ping anyone
+
+
+def test_mention_is_prefixed_and_allowed():
+    s = FakeSession()
+    notify.send_discord("deal", FAKE_URL, session=s, mention="@here")
+    body = s.calls[0][1]
+    assert body["content"] == "@here deal" and body["allowed_mentions"] == {"parse": ["everyone"]}
+
+
+def test_test_alert_says_it_is_not_a_deal():
+    assert "not a deal" in notify.format_test_alert()
 
 
 def test_http_error_message_hides_webhook_url():

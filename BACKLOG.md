@@ -7,14 +7,12 @@
 - **Slice 4, first real source: Slickdeals frontpage feed** (2026-11-30). See CHANGELOG.
 - **Slice 5, hardware-aware target prices** (2026-11-30). See CHANGELOG.
 - **Slice 6, cloud runs on GitHub Actions** (2026-11-30). See CHANGELOG. (Replaced the planned Mac background job.)
+- **Slice 7, deal scoring + test alert** (2026-11-30). See CHANGELOG.
 
-## Next: Slice 7, deal scoring (POUNCE / WATCH / PASS)
-*Story:* As a shopper, I want each alert labeled POUNCE, WATCH, or PASS, so I know at a glance whether to act now.
-*Acceptance:*
-- Uses the 9800X3D + 9070 XT price bands from PROJECT_CONTEXT.md, scaled per combo from targets.toml.
-- Separate "data confidence" (feed price unverified, stock unknown, hardware detected?) from deal quality.
-- POUNCE alerts stand out in Discord (e.g. @here mention, configurable).
-- Fixture tests for each band.
+## Next: Slice 8, more coverage
+Pick one (each needs Evan to sign up for a free key; check terms first):
+- Best Buy Products API: known-product monitoring for the Slate (SKU 6631782) with real price + stock.
+- Reddit r/buildapcsales through the official OAuth API ([Prebuilt] posts).
 
 ## Candidates after that
 - Known-product monitoring through the Best Buy Products API (Slate SKU 6631782). Needs a free developer key from Evan; access terms not yet checked.
