@@ -8,23 +8,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
+          mkdir feeds; cd feeds
           UA="pc-deal-hunter/0.1 (personal price monitor; github.com/evananderson925/pc-deal-hunter)"
-          for u in \
-            "https://slickdeals.net/robots.txt" \
-            "https://feeds.feedburner.com/SlickdealsnetUP" \
-            "https://slickdeals.net/forums/external.php?type=RSS2&forumids=9" \
-            "https://www.dealnews.com/robots.txt" \
-            "https://www.dealnews.com/c39/Computers/Desktop-Computers/?rss=1" \
-            "https://www.dealnews.com/?rss=1" \
-            "https://www.techbargains.com/robots.txt" \
-            "https://www.techbargains.com/rss.xml" \
-            "https://bensbargains.com/robots.txt" \
-            "https://bensbargains.com/rss/" \
-            "https://www.newegg.com/xmlsitemap/sitemaps_promos_USA.xml" \
-            "https://www.woot.com/robots.txt" \
-            "https://computers.woot.com/category/desktops" \
-            ; do
-            echo "=================== $u"
-            curl -sS -m 20 -A "$UA" -o out -w "HTTP %{http_code} %{content_type} %{size_download}B\n" "$u" || true
-            if echo "$u" | grep -q robots; then cat out; else head -c 1500 out; echo; grep -oiE '<link[^>]+(rss|atom)[^>]*>' out | head; fi
-          done
+          get(){ echo "== $2"; curl -sSL -m 30 -A "$UA" -o "$1" -w "HTTP %{http_code} %{content_type} %{size_download}B final=%{url_effective}\n" "$2" || true; sleep 2; }
+          get slickdeals_popular.xml https://feeds.feedburner.com/SlickdealsnetUP
+          get dealnews_desktops.xml "https://www.dealnews.com/c39/Computers/Desktop-Computers/?rss=1"
+          get dealnews_computers.xml "https://www.dealnews.com/c39/Computers/?rss=1"
+          get dealnews_all.xml "https://www.dealnews.com/?rss=1"
+          get techbargains.xml https://www.techbargains.com/rss.xml
+          get bensbargains.xml https://bensbargains.com/rss/
+          get bens_robots.txt https://bensbargains.com/robots.txt
+          for f in *.xml; do echo "$f items: $(grep -c '<item' $f)"; done
+      - uses: actions/upload-artifact@v4
+        with: {name: feeds, path: feeds}
