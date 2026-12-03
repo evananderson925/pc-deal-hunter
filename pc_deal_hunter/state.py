@@ -9,12 +9,26 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 from pc_deal_hunter.models import Availability, Product
 
 DEFAULT_STATE_PATH = Path(__file__).resolve().parent.parent / ".state" / "alerts.json"
+# How long an alerted deal blocks the same deal from other sources.
+DUPLICATE_WINDOW = timedelta(days=3)
+
+
+def fingerprint(cpu: str | None, gpu: str | None, price: Decimal | None) -> str | None:
+    """Source-independent identity of a PC deal: same CPU, GPU and whole-dollar price.
+
+    Different sites link the same deal with different URLs, so URLs can't dedupe
+    across sources. None when we can't tell (no hardware or price): never deduped.
+    """
+    if cpu is None or gpu is None or price is None:
+        return None
+    return f"{cpu}|{gpu}|{int(price)}"
 
 
 @dataclass
@@ -44,6 +58,14 @@ class AlertState:
     def __init__(self, path: Path = DEFAULT_STATE_PATH):
         self.path = Path(path)
         self.records: dict[str, Seen] = {}
+        # fingerprint -> {"url": ..., "source": ..., "at": iso time} of deals already alerted.
+        self.fp_path = self.path.with_name(self.path.stem + "-fingerprints.json")
+        self.fingerprints: dict[str, dict] = {}
+        if self.fp_path.exists():
+            try:
+                self.fingerprints = json.loads(self.fp_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                print(f"WARNING: ignoring unreadable state file {self.fp_path}: {exc}")
         if self.path.exists():
             try:
                 raw = json.loads(self.path.read_text(encoding="utf-8"))
@@ -54,6 +76,19 @@ class AlertState:
 
     def get(self, key: str) -> Seen | None:
         return self.records.get(key)
+
+    def duplicate_of(self, fp: str | None, product: Product) -> dict | None:
+        """The earlier alert this deal duplicates (same fingerprint, other URL, recent), else None."""
+        prev = self.fingerprints.get(fp) if fp else None
+        if not prev or prev["url"] == product.url:
+            return None
+        if product.observed_at - datetime.fromisoformat(prev["at"]) > DUPLICATE_WINDOW:
+            return None
+        return prev
+
+    def mark_alerted(self, fp: str | None, product: Product) -> None:
+        if fp:
+            self.fingerprints[fp] = {"url": product.url, "source": product.source, "at": product.observed_at.isoformat()}
 
     def record(self, product: Product, max_price: Decimal) -> None:
         self.records[product.url] = Seen(
@@ -68,3 +103,10 @@ class AlertState:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({k: asdict(v) for k, v in self.records.items()}, indent=2), encoding="utf-8")
         tmp.replace(self.path)  # atomic: never leaves a half-written file
+        cutoff = max((datetime.fromisoformat(v["at"]) for v in self.fingerprints.values()), default=None)
+        if cutoff is not None:  # forget fingerprints older than the window
+            self.fingerprints = {k: v for k, v in self.fingerprints.items()
+                                 if cutoff - datetime.fromisoformat(v["at"]) <= DUPLICATE_WINDOW}
+        tmp = self.fp_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.fingerprints, indent=2), encoding="utf-8")
+        tmp.replace(self.fp_path)

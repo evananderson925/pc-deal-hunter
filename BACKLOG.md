@@ -8,8 +8,9 @@
 - **Slice 5, hardware-aware target prices** (2026-11-30). See CHANGELOG.
 - **Slice 6, cloud runs on GitHub Actions** (2026-11-30). See CHANGELOG. (Replaced the planned Mac background job.)
 - **Slice 7, deal scoring + test alert** (2026-11-30). See CHANGELOG.
+- **Slice 8, DealNews + TechBargains feeds, cross-source dedupe** (2026-12-03). See CHANGELOG.
 
-## Next: Slice 8, more coverage
+## Next: Slice 9, more coverage
 Pick one (each needs Evan to sign up for a free key; check terms first):
 - Best Buy Products API: known-product monitoring for the Slate (SKU 6631782) with real price + stock.
 - Reddit r/buildapcsales through the official OAuth API ([Prebuilt] posts).

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-made sample in the shape of the DealNews Computers RSS feed. Not real deals. -->
+<rss version="2.0" xmlns:dealnews="https://www.dealnews.com/ns/rss/1.0.htm" xmlns:media="http://search.yahoo.com/mrss/">
+ <channel>
+  <title>DealNews - Best Computer Deals | Computers for Sale</title>
+  <item>
+   <title>iBUYPOWER Slate AMD Ryzen 7 9800X3D Gaming PC w/ Radeon RX 9070 XT for $1,749 + free shipping</title>
+   <link>https://www.dealnews.com/products/iBUYPOWER/Slate-Gaming-PC/900001.html?iref=rss-c39</link>
+   <guid>https://www.dealnews.com/900001.html?iref=rss-c39</guid>
+   <pubDate>Thu, 03 Dec 2026 11:49:20 -0500</pubDate>
+   <dealnews:retailer>Newegg</dealnews:retailer>
+   <dealnews:category>Desktop Computers</dealnews:category>
+   <dealnews:price currency="USD">1749.00</dealnews:price>
+  </item>
+  <item>
+   <title>PowerSpec G-Series Ryzen 7 7800X3D Desktop w/ RX 9070 XT for $1,799.99 + pickup</title>
+   <link>https://www.dealnews.com/PowerSpec-G-Series/900002.html?iref=rss-c39</link>
+   <dealnews:retailer>Micro Center</dealnews:retailer>
+  </item>
+  <item>
+   <title>Samsung Odyssey G9 Series 49&quot; Curved Gaming Monitor for $790 + free shipping</title>
+   <link>https://www.dealnews.com/products/Samsung/Samsung-Odyssey-G9/567807.html?iref=rss-c39</link>
+   <dealnews:retailer>Amazon</dealnews:retailer>
+   <dealnews:price currency="USD">790.00</dealnews:price>
+  </item>
+  <item>
+   <title>Lenovo Cyber Monday Desktop Deals: Up to 58% off + free shipping</title>
+   <link>https://www.dealnews.com/Lenovo-Desktop-Deals/900004.html?iref=rss-c39</link>
+   <dealnews:retailer>Lenovo</dealnews:retailer>
+  </item>
+  <item>
+   <title></title>
+   <link>https://www.dealnews.com/empty.html</link>
+  </item>
+ </channel>
+</rss>

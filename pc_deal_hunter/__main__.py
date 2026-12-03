@@ -1,4 +1,4 @@
-"""Run with:  python -m pc_deal_hunter [--source books|slickdeals] [--max-price N] [--dry-run] [--every MIN] ..."""
+"""Run with:  python -m pc_deal_hunter [--source books|slickdeals|dealnews|techbargains] [--max-price N] [--dry-run] [--every MIN] ..."""
 from __future__ import annotations
 
 import argparse
@@ -15,14 +15,16 @@ from pc_deal_hunter.models import Product
 from pc_deal_hunter.notify import NotifyError, format_alert, format_test_alert, get_webhook_url, pounce_mention, send_discord
 from pc_deal_hunter.scoring import classify, confidence
 from pc_deal_hunter.search_terms import DEFAULT_TERMS_PATH, filter_products, load_terms
-from pc_deal_hunter.sources import books_toscrape, slickdeals
-from pc_deal_hunter.state import DEFAULT_STATE_PATH, AlertState, decide_alert
+from pc_deal_hunter.sources import books_toscrape, dealnews, slickdeals, techbargains
+from pc_deal_hunter.state import DEFAULT_STATE_PATH, AlertState, decide_alert, fingerprint
 
 _SYMBOLS = {"GBP": "£", "USD": "$", "EUR": "€"}
 # name -> (module, default URL, minimum check interval in minutes, filter by search terms?)
 SOURCES = {
     "books": (books_toscrape, books_toscrape.BASE_URL, 1, False),
     "slickdeals": (slickdeals, slickdeals.FEED_URL, slickdeals.MIN_INTERVAL_MINUTES, True),
+    "dealnews": (dealnews, dealnews.FEED_URL, dealnews.MIN_INTERVAL_MINUTES, True),
+    "techbargains": (techbargains, techbargains.FEED_URL, techbargains.MIN_INTERVAL_MINUTES, True),
 }
 
 
@@ -92,12 +94,15 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
     targets = load_targets(args.targets) if use_targets else {}
 
     state = AlertState(args.state)
+    extra_fp: dict[int, str | None] = {}
     to_send: list[tuple[Product, str, Decimal, dict]] = []
     for p in products:
         extra: dict = {}
         threshold = args.max_price
+        fp = None
         if SOURCES[args.source][3]:
             hw = detect(p.name)
+            fp = fingerprint(hw.cpu, hw.gpu, p.price) if not hw.conflict else None
             extra = {"hardware": hw.label(), "confidence": confidence(p, hw)}
             if use_targets:
                 threshold = target_for(hw, targets)
@@ -106,12 +111,18 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
                         log(f"No target for {extra['hardware']}: {p.name[:70]}")
                     continue  # flagged, never guessed
         reason = decide_alert(p, state.get(p.url), threshold)
+        dup = state.duplicate_of(fp, p) if reason else None
+        if dup:
+            # Same CPU/GPU/price already alerted from another link: remember it, stay quiet.
+            log(f"Duplicate of {dup['source']} alert ({dup['url']}): {p.name[:60]}")
+            reason = None
         if reason is None:
             state.record(p, threshold)
         elif len(to_send) < args.limit:
             if extra:
                 extra["score"] = classify(p.price, threshold)
             to_send.append((p, reason, threshold, extra))
+            extra_fp[id(p)] = fp
         # else: over the limit; leave state alone so it alerts next check
 
     log(f"{len(to_send)} new alert(s)" + (f" at or below {args.max_price}" if args.max_price else " (per-hardware targets)"))
@@ -129,6 +140,7 @@ def run_once(args: argparse.Namespace, scrape=None, send=send_discord) -> int:
                 is_pounce = "score" in extra and extra["score"].label == "POUNCE"
                 send(format_alert(p, threshold, reason, **extra), url, mention=pounce_mention() if is_pounce else "")
                 state.record(p, threshold)  # only after a successful send
+                state.mark_alerted(extra_fp.get(id(p)), p)
         except NotifyError as exc:
             log(f"ERROR: {exc} (unsent alerts will retry next check)", err=True)
             code = 2

@@ -2,7 +2,7 @@
 
 A personal tool that will watch gaming PC listings and deal feeds, score them against a benchmark machine, and send phone alerts. It never buys anything.
 
-**Status:** Slices 1–7 done; runs every 10 minutes on GitHub Actions and labels deals POUNCE / WATCH / PASS. It watches the Slickdeals frontpage feed for gaming PCs matching `search_terms.txt`, detects each deal's CPU/GPU, alerts when the price beats that combo's target in `targets.toml`, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
+**Status:** Slices 1–8 done; runs every 10 minutes on GitHub Actions and labels deals POUNCE / WATCH / PASS. It watches three deal feeds (Slickdeals frontpage, DealNews Computers, TechBargains) for gaming PCs matching `search_terms.txt`, detects each deal's CPU/GPU, alerts when the price beats that combo's target in `targets.toml`, and can run on a schedule without repeating alerts. The books.toscrape.com practice source is still available.
 
 ## Setup (macOS)
 
@@ -34,17 +34,21 @@ pytest                                   # offline tests (no network, Discord mo
 python -m pc_deal_hunter --source slickdeals --every 10 --quiet   # uses targets.toml per CPU/GPU
 python -m pc_deal_hunter --source slickdeals --max-price 2099      # one flat threshold instead
 python -m pc_deal_hunter --source slickdeals --all     # see everything in the feed, unfiltered
+python -m pc_deal_hunter --source dealnews --dry-run    # DealNews Computers feed (names the store, e.g. Newegg)
+python -m pc_deal_hunter --source techbargains --dry-run  # TechBargains feed (~600 tech deals)
 ```
 
 Edit `search_terms.txt` to change which PCs count (one term per line; every word must appear in the title). Edit `targets.toml` to change the target price for each CPU + GPU combo. Deals whose combo isn't in the table, or whose title lists several CPUs/GPUs, are logged and never alerted on (hardware is never guessed).
 
 Limits (be aware): the feed only holds the ~25 newest Slickdeals *frontpage* deals, so it catches big, popular PC deals, not every listing. Prices come from deal titles and are marked **unverified** (could be expired or need a coupon). Stock is always `unknown` from this source. Checks are capped at one per 5 minutes.
 
+DealNews and TechBargains work the same way (unverified prices, stock unknown) but cover deals the Slickdeals frontpage misses, including Newegg and Micro Center, and show the store in the alert. The same deal seen on two feeds alerts once: deals match on CPU + GPU + whole-dollar price for 3 days (`.state/alerts-fingerprints.json`). Newegg, Micro Center and Reddit can't be read directly (Cloudflare bot check / robots.txt), so we don't.
+
 Why not Reddit r/buildapcsales: Reddit's robots.txt disallows all automated access (checked 2026-11-30). Its official API would need you to register an app (free for personal use, terms to be checked).
 
 ## Running in the cloud (GitHub Actions)
 
-`.github/workflows/check-deals.yml` runs the Slickdeals check every 10 minutes on GitHub's servers, free (public repo), even when the Mac is off.
+`.github/workflows/check-deals.yml` runs the Slickdeals and DealNews checks every 10 minutes (TechBargains every other run, since its feed is large) on GitHub's servers, free (public repo), even when the Mac is off.
 
 - The webhook comes from the repo secret `DISCORD_WEBHOOK_URL` (Settings → Secrets and variables → Actions). It is never in the code or logs.
 - Alert memory is kept between runs in the Actions cache, so deals aren't re-alerted.
@@ -81,6 +85,9 @@ pc_deal_hunter/
   state.py                alert memory + duplicate-alert rules
   sources/books_toscrape.py  practice adapter: HTML -> list[Product]
   sources/slickdeals.py   Slickdeals frontpage RSS -> list[Product] (unverified prices)
+  sources/dealnews.py     DealNews Computers RSS (structured price + store)
+  sources/techbargains.py TechBargains RSS (store name + direct store link)
+  sources/feedutil.py     shared price/URL helpers for feeds
   search_terms.py         title keyword matching (reads search_terms.txt)
   hardware.py             CPU/GPU detection + target price lookup (reads targets.toml)
   scoring.py              POUNCE/WATCH/PASS bands + data confidence
