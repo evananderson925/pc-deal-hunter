@@ -6,7 +6,7 @@
 - Cross-source dedupe: a deal with the same CPU + GPU + whole-dollar price already alerted from another link in the last 3 days is skipped (`.state/alerts-fingerprints.json`).
 - Workflow checks all three feeds each run (TechBargains ~every 20 min); one failing source no longer skips the others.
 - Checked from GitHub Actions and ruled out: Reddit r/buildapcsales RSS (robots.txt `Disallow: /`, feed returns 404 to Actions), Newegg and Micro Center (Cloudflare bot challenge on every page; not bypassed), Ben's Bargains (robots.txt unreadable behind Cloudflare).
-- 11 new tests (81 total).
+- 12 new tests (82 total). Verified live from GitHub Actions: Slickdeals 25 items, DealNews 44, TechBargains 600; all parsed, 0 matching target PCs at the time.
 
 ## 2026-11-30: Slice 7, deal scoring + test alert
 - `scoring.py`: POUNCE / WATCH / PASS from the PROJECT_CONTEXT price bands, scaled per target; separate data confidence (High / Medium / Low with reasons).

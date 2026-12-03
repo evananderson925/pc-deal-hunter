@@ -43,6 +43,10 @@ def test_techbargains_parses_vendor_and_keeps_real_query_params(tb):
     assert tb[1].url == "https://www.amazon.com/gp/product/B0DKFMSMYK/ref=ox_sc_act_title_1"
 
 
+def test_techbargains_unescapes_titles(tb):
+    assert tb[2].name == "Fender Telecaster Bamboo Cutting Board & Stand $24.11"
+
+
 def test_feed_items_are_unverified_and_stock_unknown(dn, tb):
     for p in dn + tb:
         assert not p.price_verified and p.availability is Availability.UNKNOWN

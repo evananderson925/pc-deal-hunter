@@ -10,6 +10,7 @@ availability is UNKNOWN. The feed is large (~800 KB), so poll it at most every
 """
 from __future__ import annotations
 
+import html
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
@@ -27,7 +28,8 @@ def parse_feed(xml_text: str) -> list[Product]:
     observed_at = datetime.now(timezone.utc)
     products = []
     for item in root.iterfind("./channel/item"):
-        title = (item.findtext("title") or "").strip()
+        # Titles are HTML-escaped inside CDATA ("&amp;"), so unescape them once.
+        title = html.unescape(item.findtext("title") or "").strip()
         link = (item.findtext("link") or "").strip()
         if not title or not link:
             continue
