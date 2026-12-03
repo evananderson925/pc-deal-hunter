@@ -18,6 +18,7 @@ jobs:
           get techbargains.xml https://www.techbargains.com/rss.xml
           get bensbargains.xml https://bensbargains.com/rss/
           get bens_robots.txt https://bensbargains.com/robots.txt
-          for f in *.xml; do echo "$f items: $(grep -c '<item' $f)"; done
-      - uses: actions/upload-artifact@v4
-        with: {name: feeds, path: feeds}
+          for f in dealnews_computers.xml techbargains.xml bensbargains.xml; do
+            echo "######## $f HEAD"; python3 -c "import sys;t=open(sys.argv[1]).read();i=t.find('<item');j=t.find('</item>',t.find('</item>',i)+1);print(t[:j+7])" $f
+            echo "######## $f PC-ish titles"; grep -oiE '<title>.{0,250}' $f | grep -iE 'desktop|gaming pc|prebuilt|9070|5070|5080|9800x3d|7800x3d|newegg|micro ?center' | head -25
+          done
