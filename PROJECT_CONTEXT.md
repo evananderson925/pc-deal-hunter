@@ -40,3 +40,4 @@ iBUYPOWER Y40 (Walmart, Y40BA7R97XT03), $2,099: Ryzen 7 9800X3D, RX 9070 XT 16GB
 - 2026-11-30: Target table lives in `targets.toml` (source of truth for alert thresholds). Unknown or ambiguous hardware is skipped and logged.
 - 2026-11-30: Hosting = GitHub Actions on a public repo (free). Chosen over a Mac launchd job (needs Mac on) and a paid VPS (cost). Trade-off: schedule timing is best-effort.
 - 2026-11-30: Deal labels use price bands scaled from the 9070 XT bands (POUNCE <= ~95.2% of target). Weighted 0–100 score deferred until benchmark data exists. Confidence is separate.
+- 2026-12-03: Newegg, Micro Center and Reddit are not read directly (Cloudflare bot wall / robots.txt). Their deals are covered through DealNews and TechBargains feeds, which name the store. Same deal on several feeds = same CPU + GPU + whole-dollar price within 3 days.

@@ -25,3 +25,5 @@ class Product:
     observed_at: datetime  # UTC time the page was parsed
     # False when the price comes from a deal post/feed rather than the retailer's own page.
     price_verified: bool = True
+    # Store selling the item when the source says so (e.g. "Newegg"); None if unknown.
+    retailer: str | None = None

@@ -44,15 +44,37 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python -m pc_deal_hunter --test-alert
 
+      # Each source runs even if an earlier one failed; they share .state so a deal
+      # seen on two feeds alerts once.
+      # Exit 1 = feed unreachable (logged, not a stock change): don't fail the job for that.
+      # Exit 2 = Discord send failed: fail the job so it shows up red.
       - name: Check Slickdeals
-        if: ${{ !inputs.test_alert }}
+        if: ${{ !cancelled() && !inputs.test_alert }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           # Text added to POUNCE alerts. Override with a repo variable POUNCE_MENTION (set it to "none" to turn off).
           POUNCE_MENTION: ${{ vars.POUNCE_MENTION || '@here' }}
-        # Exit 1 = feed unreachable (logged, not a stock change): don't fail the job for that.
-        # Exit 2 = Discord send failed: fail the job so it shows up red.
         run: python -m pc_deal_hunter --source slickdeals --quiet || [ $? -eq 1 ]
+
+      - name: Check DealNews
+        if: ${{ !cancelled() && !inputs.test_alert }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          POUNCE_MENTION: ${{ vars.POUNCE_MENTION || '@here' }}
+        run: python -m pc_deal_hunter --source dealnews --quiet || [ $? -eq 1 ]
+
+      - name: Check TechBargains
+        if: ${{ !cancelled() && !inputs.test_alert }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          POUNCE_MENTION: ${{ vars.POUNCE_MENTION || '@here' }}
+        # The feed is ~800 KB and asks for 15+ min between reads, so only run on
+        # checks in the first 10 minutes of each 20 (about every 20 min).
+        run: |
+          if [ $(( 10#$(date -u +%M) % 20 )) -ge 10 ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "Skipping TechBargains this run (polled every ~20 min)."; exit 0
+          fi
+          python -m pc_deal_hunter --source techbargains --quiet || [ $? -eq 1 ]
 
       - name: Save alert state
         if: always()

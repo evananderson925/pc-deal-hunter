@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<!-- Hand-made sample in the shape of the TechBargains RSS feed. Not real deals. -->
+<rss version="0.91">
+    <channel>
+        <title>Techbargains.com</title>
+        <ttl>15</ttl>
+            <item>
+                <title><![CDATA[CyberPowerPC Gamer Xtreme Ryzen 7 9800X3D RX 9070 XT 32GB 2TB Gaming Desktop $1,749.99]]></title>
+                <link>https://www.newegg.com/p/N82E16883230999?Item=N82E16883230999&amp;utm_source=techbargains&amp;utm_medium=rss</link>
+                <guid>https://www.newegg.com/p/N82E16883230999</guid>
+                <vendorname>Newegg</vendorname>
+                <category>Desktops</category>
+            </item>
+            <item>
+                <title><![CDATA[AMD Ryzen 7 9800X3D 8-Core 5.2GHz 16-Thread Desktop Processor $369.99]]></title>
+                <link>https://www.amazon.com/gp/product/B0DKFMSMYK/ref=ox_sc_act_title_1?smid=ATVPDKIKX0DER&amp;th=1</link>
+                <vendorname>Amazon</vendorname>
+            </item>
+            <item>
+                <title><![CDATA[Fender Telecaster Bamboo Cutting Board $24.11]]></title>
+                <link>https://www.amazon.com/gp/product/B0092XAE34/ref=ox_sc_act_title_1?smid=ATVPDKIKX0DER&amp;th=1</link>
+                <vendorname>Amazon</vendorname>
+            </item>
+    </channel>
+</rss>

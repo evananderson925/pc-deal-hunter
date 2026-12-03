@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03: Slice 8, more free deal sources + cross-source dedupe
+- New sources: DealNews Computers RSS (`--source dealnews`, structured price + store) and TechBargains RSS (`--source techbargains`, store + direct store link). Both allowed by robots.txt; both carry Newegg and Micro Center deals.
+- Alerts now show the store when the feed names it (`Product.retailer`).
+- Cross-source dedupe: a deal with the same CPU + GPU + whole-dollar price already alerted from another link in the last 3 days is skipped (`.state/alerts-fingerprints.json`).
+- Workflow checks all three feeds each run (TechBargains ~every 20 min); one failing source no longer skips the others.
+- Checked from GitHub Actions and ruled out: Reddit r/buildapcsales RSS (robots.txt `Disallow: /`, feed returns 404 to Actions), Newegg and Micro Center (Cloudflare bot challenge on every page; not bypassed), Ben's Bargains (robots.txt unreadable behind Cloudflare).
+- 11 new tests (81 total).
+
 ## 2026-11-30: Slice 7, deal scoring + test alert
 - `scoring.py`: POUNCE / WATCH / PASS from the PROJECT_CONTEXT price bands, scaled per target; separate data confidence (High / Medium / Low with reasons).
 - PC alerts show label, band, % under target, and confidence. POUNCE alerts ping `@here` (configurable `POUNCE_MENTION`); deal titles can never trigger pings.

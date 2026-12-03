@@ -58,6 +58,7 @@ def format_alert(
         lines.append(f"Data confidence: {level}" + (f" ({', '.join(why)})" if why else ""))
     lines += [
         f"Availability: {_AVAILABILITY_TEXT[product.availability.value]}",
+        *([f"Store: {product.retailer}"] if product.retailer else []),
         f"Source: {product.source}",
         f"Link: {product.url}",
         f"Last checked: {product.observed_at:%Y-%m-%d %H:%M} UTC",
